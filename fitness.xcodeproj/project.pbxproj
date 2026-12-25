@@ -14,7 +14,7 @@
 		BB9CCADB2C52886E00EC3707 /* TrainingLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9CCADA2C52886E00EC3707 /* TrainingLogView.swift */; };
 		BB9CCADD2C5288A600EC3707 /* AddTrainingSetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9CCADC2C5288A600EC3707 /* AddTrainingSetView.swift */; };
 		BB9CCADF2C5288FD00EC3707 /* EnlargedImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9CCADE2C5288FD00EC3707 /* EnlargedImageView.swift */; };
-		BB9CCAE12C52892200EC3707 /* AddEquipmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9CCAE02C52892200EC3707 /* AddEquipmentView.swift */; };
+		BB9CCAE12C52892200EC3707 /* NFCScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9CCAE02C52892200EC3707 /* NFCScanner.swift */; };
 		BB9CCAE32C52895400EC3707 /* ImagePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9CCAE22C52895400EC3707 /* ImagePicker.swift */; };
 		BB9CCAE82C52913F00EC3707 /* DataManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9CCAD82C52881E00EC3707 /* DataManager.swift */; };
 		BBD90CAA2C4EAF9F004FE536 /* fitnessApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBD90CA92C4EAF9F004FE536 /* fitnessApp.swift */; };
@@ -23,7 +23,24 @@
 		BBD90CB22C4EAFA1004FE536 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BBD90CB12C4EAFA1004FE536 /* Preview Assets.xcassets */; };
 		BBF1D4C52C55FF2100F129EB /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBF1D4C42C55FF2100F129EB /* SettingsView.swift */; };
 		BBF1D4CA2C564D5300F129EB /* EditEquipmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBF1D4C92C564D5300F129EB /* EditEquipmentView.swift */; };
+		FA0000000000000000000B00 /* DataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A00 /* DataStore.swift */; };
+		FA0000000000000000000B01 /* ImageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A01 /* ImageStore.swift */; };
+		FA0000000000000000000B02 /* WeightUnit.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A02 /* WeightUnit.swift */; };
+		FA0000000000000000000B03 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A03 /* Localization.swift */; };
+		FA0000000000000000000B04 /* AnalysisCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A04 /* AnalysisCalculator.swift */; };
+		FA0000000000000000000B05 /* EditSetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A05 /* EditSetView.swift */; };
+		FA0000000000000000000C01 /* FitnessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000C02 /* FitnessTests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		FA0000000000000000000C05 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BBD90C9E2C4EAF9E004FE536 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BBD90CA52C4EAF9F004FE536;
+			remoteInfo = fitness;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		B06F75082F66AACF0011C812 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = Localizable.strings; sourceTree = "<group>"; };
@@ -34,7 +51,7 @@
 		BB9CCADA2C52886E00EC3707 /* TrainingLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingLogView.swift; sourceTree = "<group>"; };
 		BB9CCADC2C5288A600EC3707 /* AddTrainingSetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddTrainingSetView.swift; sourceTree = "<group>"; };
 		BB9CCADE2C5288FD00EC3707 /* EnlargedImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnlargedImageView.swift; sourceTree = "<group>"; };
-		BB9CCAE02C52892200EC3707 /* AddEquipmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddEquipmentView.swift; sourceTree = "<group>"; };
+		BB9CCAE02C52892200EC3707 /* NFCScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NFCScanner.swift; sourceTree = "<group>"; };
 		BB9CCAE22C52895400EC3707 /* ImagePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePicker.swift; sourceTree = "<group>"; };
 		BBD90CA62C4EAF9F004FE536 /* fitness.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = fitness.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BBD90CA92C4EAF9F004FE536 /* fitnessApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = fitnessApp.swift; sourceTree = "<group>"; };
@@ -45,6 +62,14 @@
 		BBF1D4C42C55FF2100F129EB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		BBF1D4C82C56399A00F129EB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		BBF1D4C92C564D5300F129EB /* EditEquipmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditEquipmentView.swift; sourceTree = "<group>"; };
+		FA0000000000000000000A00 /* DataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStore.swift; sourceTree = "<group>"; };
+		FA0000000000000000000A01 /* ImageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageStore.swift; sourceTree = "<group>"; };
+		FA0000000000000000000A02 /* WeightUnit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightUnit.swift; sourceTree = "<group>"; };
+		FA0000000000000000000A03 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
+		FA0000000000000000000A04 /* AnalysisCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisCalculator.swift; sourceTree = "<group>"; };
+		FA0000000000000000000A05 /* EditSetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditSetView.swift; sourceTree = "<group>"; };
+		FA0000000000000000000C02 /* FitnessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessTests.swift; sourceTree = "<group>"; };
+		FA0000000000000000000C03 /* fitnessTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = fitnessTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -78,6 +103,7 @@
 			isa = PBXGroup;
 			children = (
 				BBD90CA82C4EAF9F004FE536 /* fitness */,
+				FA0000000000000000000C04 /* fitnessTests */,
 				BBD90CA72C4EAF9F004FE536 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -86,6 +112,7 @@
 			isa = PBXGroup;
 			children = (
 				BBD90CA62C4EAF9F004FE536 /* fitness.app */,
+				FA0000000000000000000C03 /* fitnessTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -96,7 +123,13 @@
 				BBF1D4C82C56399A00F129EB /* Info.plist */,
 				BB9CCADE2C5288FD00EC3707 /* EnlargedImageView.swift */,
 				BB9CCAE22C52895400EC3707 /* ImagePicker.swift */,
-				BB9CCAE02C52892200EC3707 /* AddEquipmentView.swift */,
+				BB9CCAE02C52892200EC3707 /* NFCScanner.swift */,
+				FA0000000000000000000A00 /* DataStore.swift */,
+				FA0000000000000000000A01 /* ImageStore.swift */,
+				FA0000000000000000000A02 /* WeightUnit.swift */,
+				FA0000000000000000000A03 /* Localization.swift */,
+				FA0000000000000000000A04 /* AnalysisCalculator.swift */,
+				FA0000000000000000000A05 /* EditSetView.swift */,
 				BB9CCADC2C5288A600EC3707 /* AddTrainingSetView.swift */,
 				BB9CCADA2C52886E00EC3707 /* TrainingLogView.swift */,
 				BBF1D4C92C564D5300F129EB /* EditEquipmentView.swift */,
@@ -123,6 +156,14 @@
 			path = "Preview Content";
 			sourceTree = "<group>";
 		};
+		FA0000000000000000000C04 /* fitnessTests */ = {
+			isa = PBXGroup;
+			children = (
+				FA0000000000000000000C02 /* FitnessTests.swift */,
+			);
+			path = fitnessTests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -143,6 +184,22 @@
 			productReference = BBD90CA62C4EAF9F004FE536 /* fitness.app */;
 			productType = "com.apple.product-type.application";
 		};
+		FA0000000000000000000C06 /* fitnessTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FA0000000000000000000C07 /* Build configuration list for PBXNativeTarget "fitnessTests" */;
+			buildPhases = (
+				FA0000000000000000000C08 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FA0000000000000000000C09 /* PBXTargetDependency */,
+			);
+			name = fitnessTests;
+			productName = fitnessTests;
+			productReference = FA0000000000000000000C03 /* fitnessTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -155,6 +212,10 @@
 				TargetAttributes = {
 					BBD90CA52C4EAF9F004FE536 = {
 						CreatedOnToolsVersion = 15.2;
+					};
+					FA0000000000000000000C06 = {
+						CreatedOnToolsVersion = 15.2;
+						TestTargetID = BBD90CA52C4EAF9F004FE536;
 					};
 				};
 			};
@@ -173,6 +234,7 @@
 			projectRoot = "";
 			targets = (
 				BBD90CA52C4EAF9F004FE536 /* fitness */,
+				FA0000000000000000000C06 /* fitnessTests */,
 			);
 		};
 /* End PBXProject section */
@@ -197,11 +259,17 @@
 			buildActionMask = 2147483647;
 			files = (
 				BB9CCADB2C52886E00EC3707 /* TrainingLogView.swift in Sources */,
+				FA0000000000000000000B00 /* DataStore.swift in Sources */,
+				FA0000000000000000000B01 /* ImageStore.swift in Sources */,
+				FA0000000000000000000B02 /* WeightUnit.swift in Sources */,
+				FA0000000000000000000B03 /* Localization.swift in Sources */,
+				FA0000000000000000000B04 /* AnalysisCalculator.swift in Sources */,
+				FA0000000000000000000B05 /* EditSetView.swift in Sources */,
 				BB9CCADD2C5288A600EC3707 /* AddTrainingSetView.swift in Sources */,
 				BB9CCADF2C5288FD00EC3707 /* EnlargedImageView.swift in Sources */,
 				BB9CCAE32C52895400EC3707 /* ImagePicker.swift in Sources */,
 				BB9CCAD32C52877000EC3707 /* EquipmentListView.swift in Sources */,
-				BB9CCAE12C52892200EC3707 /* AddEquipmentView.swift in Sources */,
+				BB9CCAE12C52892200EC3707 /* NFCScanner.swift in Sources */,
 				BBD90CAC2C4EAF9F004FE536 /* ContentView.swift in Sources */,
 				BBF1D4CA2C564D5300F129EB /* EditEquipmentView.swift in Sources */,
 				BB9CCAE82C52913F00EC3707 /* DataManager.swift in Sources */,
@@ -211,7 +279,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FA0000000000000000000C08 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FA0000000000000000000C01 /* FitnessTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		FA0000000000000000000C09 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BBD90CA52C4EAF9F004FE536 /* fitness */;
+			targetProxy = FA0000000000000000000C05 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		B06F75072F66AACF0011C812 /* Localizable.strings */ = {
@@ -431,6 +515,42 @@
 			};
 			name = Release;
 		};
+		FA0000000000000000000C0A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = W5Q4S8G9K7;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chieh.fitnessTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/fitness.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/fitness";
+			};
+			name = Debug;
+		};
+		FA0000000000000000000C0B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = W5Q4S8G9K7;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.chieh.fitnessTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/fitness.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/fitness";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -448,6 +568,15 @@
 			buildConfigurations = (
 				BBD90CB62C4EAFA1004FE536 /* Debug */,
 				BBD90CB72C4EAFA1004FE536 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FA0000000000000000000C07 /* Build configuration list for PBXNativeTarget "fitnessTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FA0000000000000000000C0A /* Debug */,
+				FA0000000000000000000C0B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

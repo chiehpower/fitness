@@ -30,6 +30,8 @@ struct ColorIndicator: View {
 
 extension Color {
     static let customAccent = Color(red: 163/255, green: 163/255, blue: 153/255)
+    /// 卡片底色：淺色模式為白色，深色模式為深灰色。
+    static let cardBackground = Color(UIColor.secondarySystemGroupedBackground)
 
     func toHex() -> String {
         #if canImport(UIKit)

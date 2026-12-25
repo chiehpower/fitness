@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+
 struct Equipment: Identifiable, Codable, Hashable {
     let id: UUID
     var name: String
@@ -18,7 +19,7 @@ struct Equipment: Identifiable, Codable, Hashable {
         nfcTagId: String?,
         location: String?,
         pr: Double?,
-        mainPart: String = "全身",
+        mainPart: String = BodyPart.fullBody,
         muscleTags: [String] = [],
         actions: [String] = []
     ) {
@@ -53,7 +54,7 @@ struct Equipment: Identifiable, Codable, Hashable {
         nfcTagId = try container.decodeIfPresent(String.self, forKey: .nfcTagId)
         location = try container.decodeIfPresent(String.self, forKey: .location)
         pr = try container.decodeIfPresent(Double.self, forKey: .pr)
-        mainPart = try container.decodeIfPresent(String.self, forKey: .mainPart) ?? "全身"
+        mainPart = try container.decodeIfPresent(String.self, forKey: .mainPart) ?? BodyPart.fullBody
         muscleTags = try container.decodeIfPresent([String].self, forKey: .muscleTags) ?? []
         actions = try container.decodeIfPresent([String].self, forKey: .actions) ?? []
     }
@@ -70,17 +71,9 @@ struct Equipment: Identifiable, Codable, Hashable {
         try container.encode(muscleTags, forKey: .muscleTags)
         try container.encode(actions, forKey: .actions)
     }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
-    }
-
-    static func == (lhs: Equipment, rhs: Equipment) -> Bool {
-        return lhs.id == rhs.id
-    }
 }
 
-struct Muscle: Identifiable, Codable {
+struct Muscle: Identifiable, Codable, Equatable {
     let id: UUID
     var name: String
     var color: String
@@ -92,7 +85,7 @@ struct SubMuscle: Codable, Hashable {
     var color: String
 }
 
-struct TrainingSet: Identifiable, Codable {
+struct TrainingSet: Identifiable, Codable, Equatable {
     let id: UUID
     var equipment: Equipment
     var mainMuscle: String
@@ -101,7 +94,7 @@ struct TrainingSet: Identifiable, Codable {
     var sets: [SetInfo]
 }
 
-struct SetInfo: Codable {
+struct SetInfo: Codable, Equatable {
     var reps: Int
     var weight: Double
     var weightUnit: String
@@ -109,7 +102,7 @@ struct SetInfo: Codable {
     var timeUnit: String
 }
 
-struct TrainingLog: Identifiable, Codable {
+struct TrainingLog: Identifiable, Codable, Equatable {
     let id: UUID
     var date: Date
     var sets: [TrainingSet]
@@ -119,236 +112,234 @@ struct TrainingLog: Identifiable, Codable {
 class DataManager: ObservableObject {
     @Published var muscles: [Muscle] = []
     @Published var equipments: [Equipment] = []
-    @Published var trainingLogs: [TrainingLog] = []
+    @Published private(set) var trainingLogs: [TrainingLog] = []
     @Published var preferredWeightUnit: WeightUnit = .kg
     @Published var locations: [String] = []
     @Published var variants: [String] = []
+    /// 讀取或儲存失敗時要讓使用者看到的訊息（翻譯鍵值）。
+    @Published var storageAlertKey: String?
 
-    init() {
+    private let store: DataStore
+    /// 有資料讀取失敗時，無法確定哪些照片已無人使用，因此不刪除任何照片。
+    private var hasLoadFailure = false
+    private let images: ImageStore
+    private let defaults: UserDefaults
+
+    init(
+        directory: URL = DataStore.defaultDirectory,
+        defaults: UserDefaults = .standard,
+        images: ImageStore = .shared
+    ) {
+        self.store = DataStore(directory: directory, defaults: defaults)
+        self.images = images
+        self.defaults = defaults
         loadData()
     }
 
-    func loadData() {
-        loadMuscles()
-        loadEquipments()
-        loadTrainingLogs()
-        loadPreferredWeightUnit()
-        loadLocations()
-        loadVariants()
+    private func loadData() {
+        muscles = load([Muscle].self, key: "muscles") ?? []
+        equipments = load([Equipment].self, key: "equipments") ?? []
+        trainingLogs = load([TrainingLog].self, key: "trainingLogs") ?? []
+        syncEquipmentSnapshots()
+
+        if let rawValue = defaults.string(forKey: "preferredWeightUnit"),
+           let unit = WeightUnit(rawValue: rawValue) {
+            preferredWeightUnit = unit
+        }
+        locations = defaults.stringArray(forKey: "locations") ?? []
+        variants = defaults.stringArray(forKey: "variants") ?? []
     }
 
-    // MARK: - Muscles
-
-    func loadMuscles() {
-        if let musclesData = UserDefaults.standard.data(forKey: "muscles"),
-           let decodedMuscles = try? JSONDecoder().decode([Muscle].self, from: musclesData) {
-            self.muscles = decodedMuscles
+    private func load<Value: Codable>(_ type: Value.Type, key: String) -> Value? {
+        switch store.load(type, key: key) {
+        case .value(let value):
+            return value
+        case .missing:
+            return nil
+        case .corrupted:
+            hasLoadFailure = true
+            storageAlertKey = "部分資料已損毀，無法讀取。原始檔案已保留，沒有被刪除；可以從備份匯入還原。"
+            return nil
+        case .unreadable:
+            hasLoadFailure = true
+            storageAlertKey = "目前無法讀取資料。為避免覆蓋既有紀錄，請先完全關閉 App 再重新開啟。"
+            return nil
         }
     }
 
-    func saveMuscles() {
-        if let encoded = try? JSONEncoder().encode(muscles) {
-            UserDefaults.standard.set(encoded, forKey: "muscles")
+    @discardableResult
+    private func save<Value: Encodable>(_ value: Value, key: String) -> Bool {
+        let saved = store.save(value, key: key)
+        if !saved {
+            storageAlertKey = "儲存失敗，剛才的變更可能不會保留。請確認儲存空間後重新開啟 App。"
         }
-    }
-
-    func addMuscle(_ muscle: Muscle) {
-        muscles.append(muscle)
-        saveMuscles()
-    }
-
-    func updateMuscle(_ updatedMuscle: Muscle) {
-        if let index = muscles.firstIndex(where: { $0.id == updatedMuscle.id }) {
-            muscles[index] = updatedMuscle
-            saveMuscles()
-        }
-    }
-
-    func deleteMuscle(_ muscle: Muscle) {
-        muscles.removeAll { $0.id == muscle.id }
-        saveMuscles()
+        return saved
     }
 
     // MARK: - Equipments
 
-    func loadEquipments() {
-        if let equipmentsData = UserDefaults.standard.data(forKey: "equipments"),
-           let decodedEquipments = try? JSONDecoder().decode([Equipment].self, from: equipmentsData) {
-            self.equipments = decodedEquipments
-        }
-    }
-
-    func saveEquipments() {
-        if let encoded = try? JSONEncoder().encode(equipments) {
-            UserDefaults.standard.set(encoded, forKey: "equipments")
-        }
-    }
-
     func addEquipment(_ equipment: Equipment) {
         equipments.append(equipment)
-        saveEquipments()
+        save(equipments, key: "equipments")
     }
 
-    func updateEquipment(_ updatedEquipment: Equipment) {
-        if let index = equipments.firstIndex(where: { $0.id == updatedEquipment.id }) {
-            equipments[index] = updatedEquipment
-            saveEquipments()
+    func updateEquipment(_ updated: Equipment) {
+        guard let index = equipments.firstIndex(where: { $0.id == updated.id }) else { return }
+        let oldImage = equipments[index].imageName
+        equipments[index] = updated
+        let logsChanged = syncEquipmentSnapshots()
+
+        let equipmentsSaved = save(equipments, key: "equipments")
+        let logsSaved = !logsChanged || save(trainingLogs, key: "trainingLogs")
+        if equipmentsSaved && logsSaved {
+            deleteUnusedImages(among: [oldImage])
         }
     }
-    
+
+    /// 歷史紀錄會保留器材的名稱與照片。
     func deleteEquipment(_ equipment: Equipment) {
         equipments.removeAll { $0.id == equipment.id }
-        saveEquipments()
+        if save(equipments, key: "equipments") {
+            deleteUnusedImages(among: [equipment.imageName])
+        }
     }
 
     func equipment(forNfcTagId nfcTagId: String) -> Equipment? {
-        equipments.first { $0.nfcTagId == nfcTagId }
+        equipments.first { $0.nfcTagId?.caseInsensitiveCompare(nfcTagId) == .orderedSame }
+    }
+
+    /// 紀錄內含器材的複本；讓複本跟上改名或換照片後的器材。
+    @discardableResult
+    private func syncEquipmentSnapshots() -> Bool {
+        let current = Dictionary(equipments.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var logs = trainingLogs
+        for logIndex in logs.indices {
+            for setIndex in logs[logIndex].sets.indices {
+                if let equipment = current[logs[logIndex].sets[setIndex].equipment.id] {
+                    logs[logIndex].sets[setIndex].equipment = equipment
+                }
+            }
+        }
+        guard logs != trainingLogs else { return false }
+        trainingLogs = logs
+        return true
+    }
+
+    private var referencedImageNames: Set<String> {
+        Set(equipments.compactMap(\.imageName))
+            .union(trainingLogs.flatMap(\.sets).compactMap(\.equipment.imageName))
+    }
+
+    private func deleteUnusedImages(among names: [String?]) {
+        guard !hasLoadFailure else { return }
+        let referenced = referencedImageNames
+        for name in Set(names.compactMap { $0 }) where !referenced.contains(name) {
+            images.delete(name)
+        }
     }
 
     // MARK: - Training Logs
 
-    func loadTrainingLogs() {
-    if let logsData = UserDefaults.standard.data(forKey: "trainingLogs"),
-       let decodedLogs = try? JSONDecoder().decode([TrainingLog].self, from: logsData) {
-        self.trainingLogs = decodedLogs
-        print("加载了 \(trainingLogs.count) 条训练记录")
-    } else {
-        print("没有找到保存的训练记录或解码失败")
-    }
+    func trainingLog(on date: Date) -> TrainingLog? {
+        trainingLogs.first { Calendar.current.isDate($0.date, inSameDayAs: date) }
     }
 
-    func saveTrainingLogs() {
-    if let encoded = try? JSONEncoder().encode(trainingLogs) {
-        UserDefaults.standard.set(encoded, forKey: "trainingLogs")
-        print("保存了 \(trainingLogs.count) 条训练记录")
-    }
-    }
-
-    func addTrainingLog(_ log: TrainingLog) {
-        trainingLogs.append(log)
-        saveTrainingLogs()
+    func addTrainingSet(_ trainingSet: TrainingSet, on date: Date) {
+        if let index = trainingLogs.firstIndex(where: { Calendar.current.isDate($0.date, inSameDayAs: date) }) {
+            trainingLogs[index].sets.append(trainingSet)
+        } else {
+            trainingLogs.append(TrainingLog(id: UUID(), date: date, sets: [trainingSet]))
+        }
+        save(trainingLogs, key: "trainingLogs")
     }
 
-    func updateTrainingLog(_ updatedLog: TrainingLog) {
-        if let index = trainingLogs.firstIndex(where: { $0.id == updatedLog.id }) {
-            trainingLogs[index] = updatedLog
-            saveTrainingLogs()
+    func updateSet(trainingSetId: UUID, setIndex: Int, with info: SetInfo) {
+        guard let position = position(of: trainingSetId, setIndex: setIndex) else { return }
+        trainingLogs[position.log].sets[position.set].sets[setIndex] = info
+        save(trainingLogs, key: "trainingLogs")
+    }
+
+    func deleteSet(trainingSetId: UUID, setIndex: Int) {
+        guard let position = position(of: trainingSetId, setIndex: setIndex) else { return }
+        var logs = trainingLogs
+        let imageName = logs[position.log].sets[position.set].equipment.imageName
+        logs[position.log].sets[position.set].sets.remove(at: setIndex)
+        if logs[position.log].sets[position.set].sets.isEmpty {
+            logs[position.log].sets.remove(at: position.set)
+        }
+        if logs[position.log].sets.isEmpty {
+            logs.remove(at: position.log)
+        }
+        trainingLogs = logs
+        if save(trainingLogs, key: "trainingLogs") {
+            deleteUnusedImages(among: [imageName])
         }
     }
 
-    func deleteTrainingLog(_ log: TrainingLog) {
-        trainingLogs.removeAll { $0.id == log.id }
-        saveTrainingLogs()
-    }
-
-    // MARK: - Preferred Weight Unit
-
-    private func loadPreferredWeightUnit() {
-        if let unitString = UserDefaults.standard.string(forKey: "preferredWeightUnit"),
-           let unit = WeightUnit(rawValue: unitString) {
-            preferredWeightUnit = unit
+    private func position(of trainingSetId: UUID, setIndex: Int) -> (log: Int, set: Int)? {
+        for (logIndex, log) in trainingLogs.enumerated() {
+            if let index = log.sets.firstIndex(where: { $0.id == trainingSetId }),
+               log.sets[index].sets.indices.contains(setIndex) {
+                return (logIndex, index)
+            }
         }
+        return nil
     }
+
+    // MARK: - Preferences
 
     func savePreferredWeightUnit() {
-        UserDefaults.standard.set(preferredWeightUnit.rawValue, forKey: "preferredWeightUnit")
-    }
-
-    // MARK: - Locations
-
-    func loadLocations() {
-        if let locationsData = UserDefaults.standard.stringArray(forKey: "locations") {
-            self.locations = locationsData
-        }
-    }
-
-    func saveLocations() {
-        UserDefaults.standard.set(locations, forKey: "locations")
+        defaults.set(preferredWeightUnit.rawValue, forKey: "preferredWeightUnit")
     }
 
     func addLocation(_ location: String) {
+        guard !locations.contains(location) else { return }
         locations.append(location)
-        saveLocations()
+        defaults.set(locations, forKey: "locations")
     }
 
-    func updateLocation(at index: Int, with newName: String) {
-        locations[index] = newName
-        saveLocations()
-    }
+    // MARK: - Backup
 
-    func deleteLocation(at index: Int) {
-        locations.remove(at: index)
-        saveLocations()
-    }
-
-    // MARK: - Variants
-
-    func loadVariants() {
-        if let variantsData = UserDefaults.standard.stringArray(forKey: "variants") {
-            self.variants = variantsData
-        }
-    }
-
-    func saveVariants() {
-        UserDefaults.standard.set(variants, forKey: "variants")
-    }
-
-    func addVariant(_ variant: String) {
-        variants.append(variant)
-        saveVariants()
-    }
-
-    func updateVariant(at index: Int, with newName: String) {
-        variants[index] = newName
-        saveVariants()
-    }
-
-    func deleteVariant(at index: Int) {
-        variants.remove(at: index)
-        saveVariants()
-    }
-
-    // MARK: - Utility Methods
-
-    func convertWeight(_ weight: Double, to unit: WeightUnit) -> Double {
-        switch unit {
-        case .kg:
-            return weight
-        case .lb:
-            return weight * 2.20462 // 公斤转磅
-        }
-    }
-
-    func exportBackupData() -> Data? {
-        let payload = BackupPayload(
+    /// 回傳的內容尚未包含照片；照片由 `BackupPayload.encoded(images:)` 在背景讀取。
+    func makeBackupPayload() -> BackupPayload {
+        BackupPayload(
             exportedAt: Date(),
             muscles: muscles,
             equipments: equipments,
             trainingLogs: trainingLogs,
             preferredWeightUnit: preferredWeightUnit,
             locations: locations,
-            variants: variants
+            variants: variants,
+            images: nil
         )
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
-        return try? encoder.encode(payload)
     }
 
-    func applyBackup(_ payload: BackupPayload) {
+    /// 先寫入照片，成功後才取代現有資料。
+    func applyBackup(_ payload: BackupPayload) throws {
+        for (name, data) in payload.images ?? [:] {
+            try images.write(data, named: name)
+        }
+        let oldImages = referencedImageNames
+
         muscles = payload.muscles
         equipments = payload.equipments
         trainingLogs = payload.trainingLogs
         preferredWeightUnit = payload.preferredWeightUnit
         locations = payload.locations
         variants = payload.variants ?? []
+        syncEquipmentSnapshots()
 
-        saveMuscles()
-        saveEquipments()
-        saveTrainingLogs()
+        let results = [
+            save(muscles, key: "muscles"),
+            save(equipments, key: "equipments"),
+            save(trainingLogs, key: "trainingLogs")
+        ]
         savePreferredWeightUnit()
-        saveLocations()
-        saveVariants()
+        defaults.set(locations, forKey: "locations")
+        defaults.set(variants, forKey: "variants")
+        if results.allSatisfy({ $0 }) {
+            deleteUnusedImages(among: Array(oldImages))
+        }
     }
 }
 
@@ -360,4 +351,23 @@ struct BackupPayload: Codable {
     let preferredWeightUnit: WeightUnit
     let locations: [String]
     let variants: [String]?
+    /// 檔名對應照片內容；舊版備份沒有這個欄位。
+    var images: [String: Data]?
+
+    func encoded(images store: ImageStore = .shared) throws -> Data {
+        let names = Set(equipments.compactMap(\.imageName))
+            .union(trainingLogs.flatMap(\.sets).compactMap(\.equipment.imageName))
+        var payload = self
+        payload.images = names.reduce(into: [:]) { $0[$1] = store.backupData(named: $1) }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(payload)
+    }
+
+    static func decode(_ data: Data) throws -> BackupPayload {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(BackupPayload.self, from: data)
+    }
 }

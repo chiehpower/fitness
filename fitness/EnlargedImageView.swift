@@ -1,72 +1,34 @@
 import SwiftUI
 
-
 struct EnlargedImageView: View {
     let imageName: String
     @State private var image: UIImage?
     @State private var isLoading = true
-    @State private var loadError = false
-    @Environment(\.presentationMode) var presentationMode
-    
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
         VStack {
             if isLoading {
                 ProgressView()
-            } else if let image = image {
+            } else if let image {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
                     .padding()
-            } else if loadError {
-                Text("Failed to load image")
+            } else {
+                Text(L("無法載入圖片"))
                     .foregroundColor(.red)
             }
-            
-            Button("關閉") {
-                presentationMode.wrappedValue.dismiss()
-            }
-            .padding()
+
+            Button(L("關閉")) { dismiss() }
+                .padding()
         }
-        .onAppear {
-            loadFullSizeImage()
+        .task(id: imageName) {
+            let name = imageName
+            image = await Task.detached(priority: .userInitiated) {
+                ImageStore.shared.fullImage(named: name)
+            }.value
+            isLoading = false
         }
-    }
-    
-    private func loadFullSizeImage() {
-        isLoading = true
-        loadError = false
-        
-        DispatchQueue.global(qos: .userInitiated).async {
-            let loadedImage = self.loadImageFromDisk(named: imageName)
-            DispatchQueue.main.async {
-                self.image = loadedImage
-                self.isLoading = false
-                self.loadError = loadedImage == nil
-            }
-        }
-    }
-    
-    private func loadImageFromDisk(named fileName: String) -> UIImage? {
-        let fileManager = FileManager.default
-        let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let fileURL = documentsDirectory.appendingPathComponent(fileName)
-        print("Attempting to load full size image from: \(fileURL.path)")
-        
-        if fileManager.fileExists(atPath: fileURL.path) {
-            if let imageData = try? Data(contentsOf: fileURL) {
-                if let image = UIImage(data: imageData) {
-                    print("Successfully loaded full size image: \(fileName)")
-                    return image
-                } else {
-                    print("File exists but couldn't be converted to UIImage: \(fileName)")
-                }
-            } else {
-                print("Failed to read file data: \(fileName)")
-            }
-        } else {
-            print("File does not exist: \(fileName)")
-        }
-        
-        return nil
     }
 }

@@ -12,10 +12,10 @@ struct AddTrainingSetView: View {
     @State private var showAlert = false
     @State private var alertMessage = ""
     @State private var weightUnit: WeightUnit
-    @State private var lastSelectedEquipmentId: String?
+    @State private var didPrefill = false
     let date: Date
     private let preselectedNfcTagId: String?
-    private let preselectedEquipmentId: UUID?
+    private let preselectedEquipment: Equipment?
     private let preselectedMainMuscle: String?
     private let preselectedSubMuscle: String?
     private let preselectedVariant: String?
@@ -25,7 +25,7 @@ struct AddTrainingSetView: View {
         dataManager: DataManager,
         date: Date,
         preselectedNfcTagId: String? = nil,
-        preselectedEquipmentId: UUID? = nil,
+        preselectedEquipment: Equipment? = nil,
         preselectedMainMuscle: String? = nil,
         preselectedSubMuscle: String? = nil,
         preselectedVariant: String? = nil
@@ -33,7 +33,7 @@ struct AddTrainingSetView: View {
         self.dataManager = dataManager
         self.date = date
         self.preselectedNfcTagId = preselectedNfcTagId
-        self.preselectedEquipmentId = preselectedEquipmentId
+        self.preselectedEquipment = preselectedEquipment
         self.preselectedMainMuscle = preselectedMainMuscle
         self.preselectedSubMuscle = preselectedSubMuscle
         self.preselectedVariant = preselectedVariant
@@ -66,8 +66,10 @@ struct AddTrainingSetView: View {
         }
         .navigationTitle(timeTitle())
         .navigationBarTitleDisplayMode(.inline)
-        .alert(isPresented: $showAlert) {
-            Alert(title: Text("錯誤"), message: Text(alertMessage), dismissButton: .default(Text("確定")))
+        .alert(L("錯誤"), isPresented: $showAlert) {
+            Button(L("確定"), role: .cancel) {}
+        } message: {
+            Text(alertMessage)
         }
         .accentColor(.customAccent)
         .safeAreaInset(edge: .bottom) {
@@ -94,79 +96,40 @@ struct AddTrainingSetView: View {
             prefillEquipmentIfNeeded()
         }
     }
-    private func customRow<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
-        HStack {
-            Text(title)
-                .font(.headline)
-                .foregroundColor(.primary)
-            Spacer()
-            content()
-        }
-        .padding(.horizontal)
-    }
-
-
     private func prefillEquipmentIfNeeded() {
-        if let equipmentId = preselectedEquipmentId,
-           let equipment = dataManager.equipments.first(where: { $0.id == equipmentId }) {
+        guard !didPrefill else { return }
+        didPrefill = true
+
+        // 從既有紀錄新增組數：沿用同一台器材，即使它已從器材列表刪除。
+        if let equipment = preselectedEquipment {
             selectedEquipment = equipment
             selectedMainMuscle = preselectedMainMuscle ?? equipment.mainPart
-            selectedSubMuscle = validSubMuscle(from: preselectedSubMuscle, for: equipment)
-            selectedVariant = validVariant(from: preselectedVariant, for: equipment)
+            selectedSubMuscle = preselectedSubMuscle ?? ""
+            selectedVariant = preselectedVariant ?? ""
             return
         }
 
-        if let tagId = preselectedNfcTagId, selectedEquipment == nil {
+        if let tagId = preselectedNfcTagId {
             if let equipment = dataManager.equipment(forNfcTagId: tagId) {
-                selectedEquipment = equipment
-                selectedMainMuscle = equipment.mainPart
-                selectedSubMuscle = ""
-                selectedVariant = ""
-                return
+                select(equipment)
             } else {
-                alertMessage = "找不到對應的器材，請手動選擇"
+                alertMessage = L("找不到對應的器材，請手動選擇")
                 showAlert = true
             }
+            return
         }
 
-        if selectedEquipment == nil {
-            let savedId = UserDefaults.standard.string(forKey: "lastSelectedEquipmentId")
-            if let savedId = savedId, let uuid = UUID(uuidString: savedId) {
-                if let equipment = dataManager.equipments.first(where: { $0.id == uuid }) {
-                    selectedEquipment = equipment
-                    selectedMainMuscle = equipment.mainPart
-                    selectedSubMuscle = ""
-                    selectedVariant = ""
-                }
-            }
+        if let savedId = UserDefaults.standard.string(forKey: "lastSelectedEquipmentId").flatMap(UUID.init(uuidString:)),
+           let equipment = dataManager.equipments.first(where: { $0.id == savedId }) {
+            select(equipment)
         }
     }
 
-    private func validSubMuscle(from value: String?, for equipment: Equipment) -> String {
-        guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !value.isEmpty,
-              equipment.muscleTags.contains(value) else {
-            return ""
-        }
-        return value
-    }
-
-    private func validVariant(from value: String?, for equipment: Equipment) -> String {
-        guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !value.isEmpty,
-              equipment.actions.contains(value) else {
-            return ""
-        }
-        return value
-    }
-
-    private func weightUnitLabel(for unit: WeightUnit) -> String {
-        switch unit {
-        case .kg:
-            return NSLocalizedString("公斤", comment: "")
-        case .lb:
-            return NSLocalizedString("磅", comment: "")
-        }
+    private func select(_ equipment: Equipment) {
+        selectedEquipment = equipment
+        selectedMainMuscle = equipment.mainPart
+        selectedSubMuscle = ""
+        selectedVariant = ""
     }
 
     private func numberPadHeight() -> CGFloat {
@@ -178,24 +141,21 @@ struct AddTrainingSetView: View {
         let availableMuscleGroups = selectedEquipment?.muscleTags ?? []
         return VStack(spacing: 12) {
             HStack(spacing: 12) {
-                labeledMenu(title: "EQUIPMENT", value: selectedEquipment?.name ?? "選擇") {
+                labeledMenu(title: "EQUIPMENT", value: selectedEquipment?.name ?? L("選擇")) {
                     ForEach(dataManager.equipments) { equipment in
                         Button(equipment.name) {
-                            selectedEquipment = equipment
-                            selectedMainMuscle = equipment.mainPart
-                            selectedSubMuscle = ""
-                            selectedVariant = ""
+                            select(equipment)
                             UserDefaults.standard.set(equipment.id.uuidString, forKey: "lastSelectedEquipmentId")
                         }
                     }
                 }
                 labeledMenu(
                     title: "BODY PART",
-                    value: selectedMainMuscle.isEmpty ? "選擇" : selectedMainMuscle,
+                    value: selectedMainMuscle.isEmpty ? L("選擇") : BodyPart.label(selectedMainMuscle),
                     isEnabled: selectedEquipment != nil
                 ) {
                     if let equipment = selectedEquipment {
-                        Button(equipment.mainPart) {
+                        Button(BodyPart.label(equipment.mainPart)) {
                             selectedMainMuscle = equipment.mainPart
                             selectedSubMuscle = ""
                         }
@@ -206,10 +166,10 @@ struct AddTrainingSetView: View {
             HStack(spacing: 12) {
                 labeledMenu(
                     title: "MUSCLE GROUP",
-                    value: selectedSubMuscle.isEmpty ? "不指定" : selectedSubMuscle,
+                    value: selectedSubMuscle.isEmpty ? L("不指定") : selectedSubMuscle,
                     isEnabled: !availableMuscleGroups.isEmpty
                 ) {
-                    Button("不指定") { selectedSubMuscle = "" }
+                    Button(L("不指定")) { selectedSubMuscle = "" }
                     ForEach(availableMuscleGroups, id: \.self) { tag in
                         Button(tag) {
                             selectedSubMuscle = tag
@@ -226,10 +186,10 @@ struct AddTrainingSetView: View {
         let availableActions = selectedEquipment?.actions ?? []
         return labeledMenu(
             title: "FORM / POSTURE",
-            value: selectedVariant.isEmpty ? "不指定" : selectedVariant,
+            value: selectedVariant.isEmpty ? L("不指定") : selectedVariant,
             isEnabled: !availableActions.isEmpty
         ) {
-            Button("不指定") { selectedVariant = "" }
+            Button(L("不指定")) { selectedVariant = "" }
             ForEach(availableActions, id: \.self) { action in
                 Button(action) {
                     selectedVariant = action
@@ -238,12 +198,14 @@ struct AddTrainingSetView: View {
         }
     }
 
+    private var isBodyweight: Bool { Double(weight) == 0 }
+
     private var weightCard: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text("重量")
+                Text(L("重量"))
                     .font(.headline)
-                Text("WEIGHT")
+                Text(isBodyweight ? L("0 會記為徒手") : "WEIGHT")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -254,13 +216,13 @@ struct AddTrainingSetView: View {
                     .foregroundColor(Color.blue)
                 Menu {
                     ForEach(WeightUnit.allCases, id: \.self) { unit in
-                        Button(weightUnitLabel(for: unit)) {
+                        Button(unit.label) {
                             weightUnit = unit
                             UserDefaults.standard.set(unit.rawValue, forKey: "lastUsedWeightUnit")
                         }
                     }
                 } label: {
-                    Text(weightUnitLabel(for: weightUnit))
+                    Text(weightUnit.label)
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundColor(.secondary)
                 }
@@ -268,7 +230,7 @@ struct AddTrainingSetView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
-        .background(Color.white)
+        .background(Color.cardBackground)
         .cornerRadius(16)
         .shadow(color: Color.black.opacity(0.08), radius: 10, x: 0, y: 4)
         .padding(.horizontal, 20)
@@ -307,7 +269,7 @@ struct AddTrainingSetView: View {
                 }
                 .padding(.vertical, 10)
                 .padding(.horizontal, 12)
-                .background(Color.white)
+                .background(Color.cardBackground)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
                         .stroke(Color.gray.opacity(0.2), lineWidth: 1)
@@ -332,8 +294,8 @@ struct AddTrainingSetView: View {
                 Button("12") { reps = 12 }
                 Button("15") { reps = 15 }
                 Button("20") { reps = 20 }
-                Button("自訂 +1") { reps += 1 }
-                Button("自訂 -1") { reps = max(1, reps - 1) }
+                Button(L("自訂 +1")) { reps += 1 }
+                Button(L("自訂 -1")) { reps = max(1, reps - 1) }
             } label: {
                 HStack {
                     Spacer()
@@ -346,7 +308,7 @@ struct AddTrainingSetView: View {
                 }
                 .padding(.vertical, 10)
                 .padding(.horizontal, 12)
-                .background(Color.white)
+                .background(Color.cardBackground)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
                         .stroke(Color.gray.opacity(0.2), lineWidth: 1)
@@ -357,21 +319,19 @@ struct AddTrainingSetView: View {
         .frame(maxWidth: .infinity)
     }
 
-    // selectionRow removed in favor of two-row selection layout
-
     private func validateInput() -> Bool {
         guard selectedEquipment != nil else {
-            alertMessage = "請選擇一個器材"
+            alertMessage = L("請選擇一個器材")
             return false
         }
 
         guard !selectedMainMuscle.isEmpty else {
-            alertMessage = "請選擇一個主部位"
+            alertMessage = L("請選擇一個主部位")
             return false
         }
         
-        guard let weightValue = Double(weight), weightValue > 0 else {
-            alertMessage = "請輸入有效的重量"
+        guard let weightValue = Double(weight), weightValue >= 0 else {
+            alertMessage = L("請輸入有效的重量")
             return false
         }
         
@@ -381,19 +341,12 @@ struct AddTrainingSetView: View {
     private func saveTrainingSet() {
         guard let equipment = selectedEquipment, let weightValue = Double(weight) else { return }
         
-        let weightInKg: Double
-        if weightUnit == .lb {
-            weightInKg = weightValue * 0.453592 // 將磅轉換為公斤
-        } else {
-            weightInKg = weightValue
-        }
-        
         let timeComponents = Calendar.current.dateComponents([.hour, .minute], from: time)
         let totalMinutes = (timeComponents.hour ?? 0) * 60 + (timeComponents.minute ?? 0)
         
         let newSet = SetInfo(
             reps: reps,
-            weight: weightInKg,
+            weight: weightUnit.toKilograms(weightValue),
             weightUnit: weightUnit.rawValue,
             time: totalMinutes,
             timeUnit: "分鐘"
@@ -408,14 +361,8 @@ struct AddTrainingSetView: View {
             sets: [newSet]
         )
         
-        if let index = dataManager.trainingLogs.firstIndex(where: { Calendar.current.isDate($0.date, inSameDayAs: date) }) {
-            dataManager.trainingLogs[index].sets.append(newTrainingSet)
-            dataManager.updateTrainingLog(dataManager.trainingLogs[index])
-        } else {
-            let newLog = TrainingLog(id: UUID(), date: date, sets: [newTrainingSet])
-            dataManager.addTrainingLog(newLog)
-        }
-                
+        dataManager.addTrainingSet(newTrainingSet, on: date)
+
         UserDefaults.standard.set(reps, forKey: "lastEditedReps")
         UserDefaults.standard.set(weightUnit.rawValue, forKey: "lastUsedWeightUnit")
         UserDefaults.standard.set(equipment.id.uuidString, forKey: "lastSelectedEquipmentId")
@@ -475,7 +422,7 @@ struct CustomNumberPad: View {
         case "C":
             return Color(red: 0.86, green: 0.73, blue: 0.73)
         default:
-            return Color.white
+            return Color.cardBackground
         }
     }
     

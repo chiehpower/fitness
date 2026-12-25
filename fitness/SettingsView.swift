@@ -6,6 +6,7 @@ struct SettingsView: View {
     @EnvironmentObject private var appState: AppState
     @ObservedObject var dataManager: DataManager
     @State private var backupDocument: BackupDocument?
+    @State private var isExporting = false
     @State private var showingExporter = false
     @State private var showingImporter = false
     @State private var pendingImportURL: URL?
@@ -15,11 +16,11 @@ struct SettingsView: View {
     private let availableLanguages = LocalizationSupport.availableLanguages
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             Form {
-                Section(header: Text("語言")) {
+                Section(header: Text(L("語言"))) {
                     HStack {
-                        Text("顯示語言")
+                        Text(L("顯示語言"))
                         Spacer()
                         Picker("", selection: $appState.languageCode) {
                             ForEach(availableLanguages) { language in
@@ -30,53 +31,49 @@ struct SettingsView: View {
                     }
                 }
 
-                Section(header: Text("重量單位偏好")) {
+                Section(header: Text(L("重量單位偏好"))) {
                     HStack {
-                        Text("顯示重量單位")
+                        Text(L("顯示重量單位"))
                         Spacer()
                         Picker("", selection: $dataManager.preferredWeightUnit) {
-                            Text(unitLabel(for: .kg)).tag(WeightUnit.kg)
-                            Text(unitLabel(for: .lb)).tag(WeightUnit.lb)
+                            Text(WeightUnit.kg.label).tag(WeightUnit.kg)
+                            Text(WeightUnit.lb.label).tag(WeightUnit.lb)
                         }
                         .pickerStyle(MenuPickerStyle())
                     }
                 }
 
-                Section(header: Text("備份")) {
+                Section(header: Text(L("備份"))) {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("匯出備份(JSON)")
-                            Text("產生 JSON 檔，可手動上傳到 Google Drive。")
+                            Text(L("匯出備份(JSON)"))
+                            Text(L("產生包含照片的 JSON 檔，可手動上傳到 Google Drive。"))
                                 .font(.footnote)
                                 .foregroundColor(.secondary)
                         }
                         Spacer()
-                        Button("匯出") {
-                            guard let data = dataManager.exportBackupData() else {
-                                alertMessage = "匯出失敗，請稍後再試"
-                                showAlert = true
-                                return
-                            }
-                            backupDocument = BackupDocument(data: data)
-                            showingExporter = true
+                        if isExporting {
+                            ProgressView()
+                        } else {
+                            Button(L("匯出"), action: exportBackup)
                         }
                     }
 
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("匯入備份(JSON)")
-                            Text("會覆蓋目前所有資料。")
+                            Text(L("匯入備份(JSON)"))
+                            Text(L("會覆蓋目前所有資料。"))
                                 .font(.footnote)
                                 .foregroundColor(.secondary)
                         }
                         Spacer()
-                        Button("匯入") {
+                        Button(L("匯入")) {
                             showingImporter = true
                         }
                     }
                 }
             }
-            .navigationTitle("設定")
+            .navigationTitle(L("設定"))
             .fileExporter(
                 isPresented: $showingExporter,
                 document: backupDocument,
@@ -84,7 +81,7 @@ struct SettingsView: View {
                 defaultFilename: backupFileName()
             ) { result in
                 if case .failure = result {
-                    alertMessage = "匯出失敗，請稍後再試"
+                    alertMessage = L("匯出失敗，請稍後再試")
                     showAlert = true
                 }
             }
@@ -97,25 +94,27 @@ struct SettingsView: View {
                     pendingImportURL = url
                     showingImportConfirm = true
                 case .failure:
-                    alertMessage = "匯入失敗，請稍後再試"
+                    alertMessage = L("匯入失敗，請稍後再試")
                     showAlert = true
                 }
             }
-            .alert("匯入備份", isPresented: $showingImportConfirm) {
-                Button("取消", role: .cancel) {
+            .alert(L("匯入備份"), isPresented: $showingImportConfirm) {
+                Button(L("取消"), role: .cancel) {
                     pendingImportURL = nil
                 }
-                Button("確定匯入", role: .destructive) {
+                Button(L("確定匯入"), role: .destructive) {
                     if let url = pendingImportURL {
                         importBackup(from: url)
                     }
                     pendingImportURL = nil
                 }
             } message: {
-                Text("匯入會覆蓋目前所有資料，確定要繼續嗎？")
+                Text(L("匯入會覆蓋目前所有資料，確定要繼續嗎？"))
             }
-            .alert(isPresented: $showAlert) {
-                Alert(title: Text("錯誤"), message: Text(alertMessage), dismissButton: .default(Text("確定")))
+            .alert(L("錯誤"), isPresented: $showAlert) {
+                Button(L("確定"), role: .cancel) {}
+            } message: {
+                Text(alertMessage)
             }
         }
         .onChange(of: dataManager.preferredWeightUnit) { _, _ in
@@ -123,8 +122,26 @@ struct SettingsView: View {
         }
     }
 
+    /// 照片可能很多，因此在背景編碼。
+    private func exportBackup() {
+        isExporting = true
+        let payload = dataManager.makeBackupPayload()
+        Task {
+            let data = await Task.detached(priority: .userInitiated) { try? payload.encoded() }.value
+            isExporting = false
+            if let data {
+                backupDocument = BackupDocument(data: data)
+                showingExporter = true
+            } else {
+                alertMessage = L("匯出失敗，請稍後再試")
+                showAlert = true
+            }
+        }
+    }
+
     private func backupFileName() -> String {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyyMMdd-HHmm"
         return "fitness-backup-\(formatter.string(from: Date()))"
     }
@@ -138,25 +155,17 @@ struct SettingsView: View {
         }
 
         do {
-            let data = try Data(contentsOf: url)
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-            let payload = try decoder.decode(BackupPayload.self, from: data)
-            dataManager.applyBackup(payload)
+            let payload = try BackupPayload.decode(Data(contentsOf: url))
+            try dataManager.applyBackup(payload)
+        } catch is DecodingError {
+            alertMessage = L("匯入失敗，檔案格式不正確")
+            showAlert = true
         } catch {
-            alertMessage = "匯入失敗，檔案格式不正確"
+            alertMessage = L("匯入失敗，請稍後再試")
             showAlert = true
         }
     }
 
-    private func unitLabel(for unit: WeightUnit) -> String {
-        switch unit {
-        case .kg:
-            return NSLocalizedString("公斤", comment: "")
-        case .lb:
-            return NSLocalizedString("磅", comment: "")
-        }
-    }
 }
 
 struct BackupDocument: FileDocument {
@@ -174,9 +183,4 @@ struct BackupDocument: FileDocument {
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: data)
     }
-}
-
-enum WeightUnit: String, Codable, CaseIterable {
-    case kg = "公斤"
-    case lb = "磅"
 }

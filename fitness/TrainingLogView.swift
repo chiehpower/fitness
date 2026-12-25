@@ -6,8 +6,9 @@ struct TrainingLogView: View {
     @EnvironmentObject private var appState: AppState
     @ObservedObject var dataManager: DataManager
     @State private var selectedDate = Date()
-    @State private var showingAddSet = false
-    @State private var addSetPrefill: AddSetPrefill?
+    @State private var addSetRequest: AddSetRequest?
+    @State private var editingRow: SetRow?
+    @State private var rowPendingDeletion: SetRow?
     @State private var showingCalendar = false
     @State private var showingWheel = false
     @State private var isEditingSets = false
@@ -40,30 +41,16 @@ struct TrainingLogView: View {
                 .padding(.bottom, 20)
             }
 
-            NavigationLink(isActive: $showingAddSet) {
-                AddTrainingSetView(
-                    dataManager: dataManager,
-                    date: selectedDate,
-                    preselectedNfcTagId: appState.pendingNfcTagId,
-                    preselectedEquipmentId: addSetPrefill?.equipmentId,
-                    preselectedMainMuscle: addSetPrefill?.mainMuscle,
-                    preselectedSubMuscle: addSetPrefill?.subMuscle,
-                    preselectedVariant: addSetPrefill?.variant
-                )
-            } label: {
-                EmptyView()
-            }
         }
         .background(Color(UIColor.systemGroupedBackground))
         .navigationBarHidden(true)
         .safeAreaInset(edge: .bottom) {
             Button(action: {
-                addSetPrefill = nil
-                showingAddSet = true
+                addSetRequest = AddSetRequest()
             }) {
                 HStack(spacing: 8) {
                     Image(systemName: "figure.strengthtraining.traditional")
-                    Text("開始新動作")
+                    Text(L("開始新動作"))
                         .fontWeight(.semibold)
                 }
                 .frame(maxWidth: .infinity)
@@ -87,12 +74,43 @@ struct TrainingLogView: View {
         .sheet(isPresented: $showingWheel) {
             FitnessWheelView(isPresented: $showingWheel)
         }
-        .onChange(of: appState.shouldShowAddTrainingSet) { _, newValue in
-            if newValue {
-                selectedDate = Date()
-                addSetPrefill = nil
-                showingAddSet = true
+        .navigationDestination(item: $addSetRequest) { request in
+            AddTrainingSetView(
+                dataManager: dataManager,
+                date: selectedDate,
+                preselectedNfcTagId: request.nfcTagId,
+                preselectedEquipment: request.equipment,
+                preselectedMainMuscle: request.mainMuscle,
+                preselectedSubMuscle: request.subMuscle,
+                preselectedVariant: request.variant
+            )
+            .id(request.id)
+        }
+        .sheet(item: $editingRow) { row in
+            EditSetView(set: row.info) { updated in
+                dataManager.updateSet(trainingSetId: row.trainingSetId, setIndex: row.setIndex, with: updated)
             }
+        }
+        .alert(L("刪除這一組？"), isPresented: Binding(
+            get: { rowPendingDeletion != nil },
+            set: { if !$0 { rowPendingDeletion = nil } }
+        ), presenting: rowPendingDeletion) { row in
+            Button(L("刪除"), role: .destructive) {
+                dataManager.deleteSet(trainingSetId: row.trainingSetId, setIndex: row.setIndex)
+            }
+            Button(L("取消"), role: .cancel) {}
+        } message: { _ in
+            Text(L("刪除後無法復原。"))
+        }
+        .onChange(of: appState.pendingNfcTagId, initial: true) { _, tagId in
+            guard let tagId else { return }
+            // 用完即清除，下次掃描（包含同一個 Tag）才會再次觸發。
+            appState.pendingNfcTagId = nil
+            showingCalendar = false
+            showingWheel = false
+            editingRow = nil
+            selectedDate = Date()
+            addSetRequest = AddSetRequest(nfcTagId: tagId)
         }
         .onChange(of: selectedDate) { _, _ in
             isEditingSets = false
@@ -115,7 +133,7 @@ struct TrainingLogView: View {
                 }
                 .frame(width: 64, alignment: .leading)
 
-                Text("訓練記錄")
+                Text(L("訓練記錄"))
                     .font(.headline)
                     .frame(maxWidth: .infinity, alignment: .center)
 
@@ -123,7 +141,7 @@ struct TrainingLogView: View {
                     Button(action: {
                         selectedDate = Date()
                     }) {
-                        Text("今天")
+                        Text(L("今天"))
                             .font(.subheadline.bold())
                             .foregroundColor(Calendar.current.isDateInToday(selectedDate) ? .secondary : .customAccent)
                     }
@@ -143,7 +161,7 @@ struct TrainingLogView: View {
 
             weekStrip
         }
-        .background(Color.white.opacity(0.9))
+        .background(Color.cardBackground)
     }
 
     private var weekStrip: some View {
@@ -169,7 +187,7 @@ struct TrainingLogView: View {
                         }
                     }
                     .frame(width: cellWidth, height: 60)
-                    .background(isSelected ? Color.customAccent : Color.white)
+                    .background(isSelected ? Color.customAccent : Color.cardBackground)
                     .cornerRadius(14)
                     .overlay(
                         RoundedRectangle(cornerRadius: 14)
@@ -189,13 +207,13 @@ struct TrainingLogView: View {
 
     private var daySummaryHeader: some View {
         HStack {
-            Text("今日訓練內容")
+            Text(L("今日訓練內容"))
                 .font(.title3.bold())
             Spacer()
             Text(formatDaySummaryDate(selectedDate))
                 .font(.footnote)
                 .foregroundColor(.secondary)
-            Button(isEditingSets ? "完成" : "編輯") {
+            Button(L(isEditingSets ? "完成" : "編輯")) {
                 isEditingSets.toggle()
             }
             .font(.footnote.bold())
@@ -205,13 +223,13 @@ struct TrainingLogView: View {
 
     private var emptyStateCard: some View {
         HStack {
-            Text("當日尚無訓練記錄")
+            Text(L("當日尚無訓練記錄"))
                 .foregroundColor(.secondary)
             Spacer()
         }
         .padding(.vertical, 18)
         .padding(.horizontal, 16)
-        .background(Color.white)
+        .background(Color.cardBackground)
         .cornerRadius(18)
         .shadow(color: Color.black.opacity(0.03), radius: 6, x: 0, y: 2)
     }
@@ -244,10 +262,10 @@ struct TrainingLogView: View {
                             }
 
                             HStack(spacing: 0) {
-                                tableHeader("組數")
+                                tableHeader(L("組數"))
                                 tableHeader(weightColumnTitle)
-                                tableHeader("次數")
-                                tableHeader("時間")
+                                tableHeader(L("次數"))
+                                tableHeader(L("時間"))
                                 if isEditingSets {
                                     actionColumnHeader
                                 }
@@ -265,40 +283,49 @@ struct TrainingLogView: View {
                             let row = section.rows[index]
                             HStack(spacing: 0) {
                                 tableCell("\(row.index)")
-                                tableCell(displayWeight(row.weight))
-                                tableCell("\(row.reps)")
+                                tableCell(displayWeight(row.info.weight))
+                                tableCell("\(row.info.reps)")
                                 tableCell(row.timeString, isSecondary: true)
                                 if isEditingSets {
-                                    Button(action: {
-                                        deleteSet(row)
-                                    }) {
-                                        Image(systemName: "trash")
-                                            .font(.caption)
-                                            .foregroundColor(.red)
+                                    HStack(spacing: 0) {
+                                        Button(action: { editingRow = row }) {
+                                            Image(systemName: "pencil")
+                                                .frame(width: actionColumnWidth / 2, height: 32)
+                                                .contentShape(Rectangle())
+                                        }
+                                        .accessibilityLabel(Text(L("修改組數")))
+                                        Button(action: { rowPendingDeletion = row }) {
+                                            Image(systemName: "trash")
+                                                .foregroundColor(.red)
+                                                .frame(width: actionColumnWidth / 2, height: 32)
+                                                .contentShape(Rectangle())
+                                        }
+                                        .accessibilityLabel(Text(L("刪除")))
                                     }
+                                    .font(.footnote)
+                                    .foregroundColor(.customAccent)
                                     .frame(width: actionColumnWidth)
                                 }
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 10)
-                            .background(index == section.rows.count - 1 ? Color.customAccent.opacity(0.04) : Color.white)
+                            .background(index == section.rows.count - 1 ? Color.customAccent.opacity(0.04) : Color.cardBackground)
                             if index != section.rows.count - 1 {
                                 Divider().padding(.leading, 16)
                             }
                         }
 
                         Button(action: {
-                            addSetPrefill = AddSetPrefill(
-                                equipmentId: group.equipment.id,
+                            addSetRequest = AddSetRequest(
+                                equipment: group.equipment,
                                 mainMuscle: section.mainMuscle,
                                 subMuscle: section.subMuscle,
                                 variant: section.variant
                             )
-                            showingAddSet = true
                         }) {
                             HStack(spacing: 6) {
                                 Image(systemName: "plus")
-                                Text("新增\(section.buttonTitleSuffix)組數")
+                                Text(section.addButtonTitle)
                                     .font(.caption.bold())
                             }
                             .frame(maxWidth: .infinity)
@@ -320,26 +347,13 @@ struct TrainingLogView: View {
                 }
             }
         }
-        .background(Color.white)
+        .background(Color.cardBackground)
         .cornerRadius(20)
         .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 3)
     }
 
     private func cardThumbnail(for equipment: Equipment) -> some View {
-        let image = loadImage(named: equipment.imageName)
-        return Group {
-            if let image = image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Image(systemName: "photo")
-                    .resizable()
-                    .scaledToFit()
-                    .padding(12)
-                    .foregroundColor(.secondary)
-            }
-        }
+        StoredImageView(imageName: equipment.imageName, maxPixels: 300)
         .frame(width: 72, height: 72)
         .background(Color(UIColor.systemGray5))
         .cornerRadius(12)
@@ -369,7 +383,7 @@ struct TrainingLogView: View {
     }
 
     private var actionColumnWidth: CGFloat {
-        28
+        72
     }
 
     private func tagView(text: String, color: Color) -> some View {
@@ -385,7 +399,7 @@ struct TrainingLogView: View {
     @ViewBuilder
     private func sectionTags(for section: TrainingSetSection) -> some View {
         if !section.mainMuscle.isEmpty {
-            tagView(text: section.mainMuscle, color: colorForMuscle(section.mainMuscle))
+            tagView(text: BodyPart.label(section.mainMuscle), color: colorForMuscle(section.mainMuscle))
         }
         if let subMuscle = section.subMuscle, !subMuscle.isEmpty {
             tagView(text: subMuscle, color: colorForMuscle(subMuscle))
@@ -403,7 +417,7 @@ struct TrainingLogView: View {
     }
 
     private func hasTrainingLog(on date: Date) -> Bool {
-        dataManager.trainingLogs.contains { Calendar.current.isDate($0.date, inSameDayAs: date) }
+        dataManager.trainingLog(on: date) != nil
     }
 
     private func handleWeekSwipe(_ value: DragGesture.Value) {
@@ -430,17 +444,11 @@ struct TrainingLogView: View {
     }
 
     private func weekdayString(for date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_TW")
-        formatter.dateFormat = "EEE"
-        return formatter.string(from: date)
+        AppDateFormat.string(from: date, template: "EEE")
     }
 
     private func formatDaySummaryDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_TW")
-        formatter.dateFormat = "yyyy年MM月dd日"
-        return formatter.string(from: date)
+        AppDateFormat.string(from: date, template: "yMMMd")
     }
 
     private func trainingSetSections(for group: EquipmentGroup) -> [TrainingSetSection] {
@@ -457,8 +465,7 @@ struct TrainingLogView: View {
             for (index, set) in trainingSet.sets.enumerated() {
                 rows.append(SetRow(
                     index: index + 1,
-                    weight: set.weight,
-                    reps: set.reps,
+                    info: set,
                     timeString: formatTime(set.time),
                     trainingSetId: trainingSet.id,
                     setIndex: index
@@ -470,8 +477,7 @@ struct TrainingLogView: View {
                 let adjustedRows = rows.enumerated().map { rowIndex, row in
                     SetRow(
                         index: nextIndexStart + rowIndex,
-                        weight: row.weight,
-                        reps: row.reps,
+                        info: row.info,
                         timeString: row.timeString,
                         trainingSetId: row.trainingSetId,
                         setIndex: row.setIndex
@@ -504,8 +510,7 @@ struct TrainingLogView: View {
     private struct SetRow: Identifiable {
         let id = UUID()
         let index: Int
-        let weight: Double
-        let reps: Int
+        let info: SetInfo
         let timeString: String
         let trainingSetId: UUID
         let setIndex: Int
@@ -526,11 +531,14 @@ struct TrainingLogView: View {
             if let subMuscle {
                 return subMuscle
             }
-            return mainMuscle
+            return BodyPart.label(mainMuscle)
         }
 
-        var buttonTitleSuffix: String {
-            displayTitle == mainMuscle ? "" : displayTitle
+        var addButtonTitle: String {
+            if let name = variant ?? subMuscle {
+                return L("新增%@組數", name)
+            }
+            return L("新增組數")
         }
     }
 
@@ -540,57 +548,18 @@ struct TrainingLogView: View {
         let variant: String?
     }
 
-    private struct AddSetPrefill {
-        let equipmentId: UUID
-        let mainMuscle: String
-        let subMuscle: String?
-        let variant: String?
-    }
-
-    private func deleteSet(_ row: SetRow) {
-        guard let logIndex = dataManager.trainingLogs.firstIndex(where: { Calendar.current.isDate($0.date, inSameDayAs: selectedDate) }) else {
-            return
-        }
-
-        var log = dataManager.trainingLogs[logIndex]
-        guard let trainingSetIndex = log.sets.firstIndex(where: { $0.id == row.trainingSetId }) else {
-            return
-        }
-
-        if row.setIndex < log.sets[trainingSetIndex].sets.count {
-            log.sets[trainingSetIndex].sets.remove(at: row.setIndex)
-        }
-
-        if log.sets[trainingSetIndex].sets.isEmpty {
-            log.sets.remove(at: trainingSetIndex)
-        }
-
-        if log.sets.isEmpty {
-            dataManager.trainingLogs.remove(at: logIndex)
-        } else {
-            dataManager.trainingLogs[logIndex] = log
-        }
-
-        dataManager.saveTrainingLogs()
-    }
-
-    private func deleteTrainingSets(within sets: [TrainingSet], at offsets: IndexSet) {
-        let idsToDelete = offsets.map { sets[$0].id }
-        guard let logIndex = dataManager.trainingLogs.firstIndex(where: { Calendar.current.isDate($0.date, inSameDayAs: selectedDate) }) else {
-            return
-        }
-
-        dataManager.trainingLogs[logIndex].sets.removeAll { idsToDelete.contains($0.id) }
-
-        if dataManager.trainingLogs[logIndex].sets.isEmpty {
-            dataManager.trainingLogs.remove(at: logIndex)
-        }
-
-        dataManager.saveTrainingLogs()
+    /// 每次開啟新增畫面都是新的請求，因此 id 不重複，畫面狀態也會重設。
+    private struct AddSetRequest: Identifiable, Hashable {
+        let id = UUID()
+        var nfcTagId: String?
+        var equipment: Equipment?
+        var mainMuscle: String?
+        var subMuscle: String?
+        var variant: String?
     }
 
     private func equipmentGroups(for date: Date) -> [EquipmentGroup] {
-        guard let log = dataManager.trainingLogs.first(where: { Calendar.current.isDate($0.date, inSameDayAs: date) }) else {
+        guard let log = dataManager.trainingLog(on: date) else {
             return []
         }
 
@@ -608,148 +577,13 @@ struct TrainingLogView: View {
         }
     }
 
-    private func trainingListView(for date: Date) -> some View {
-        List {
-            let groups = equipmentGroups(for: date)
-            if groups.isEmpty {
-                Text("當日尚無訓練記錄")
-                    .foregroundColor(.secondary)
-                    .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 8, trailing: 16))
-            }
-
-            ForEach(groups) { group in
-                Section(header: equipmentHeader(group.equipment)) {
-                    ForEach(group.trainingSets.indices, id: \.self) { trainingSetIndex in
-                        let trainingSet = group.trainingSets[trainingSetIndex]
-                        let startingIndex = group.trainingSets.prefix(trainingSetIndex).reduce(0) { $0 + $1.sets.count }
-                        VStack(alignment: .leading, spacing: 6) {
-                            ForEach(trainingSet.sets.indices, id: \.self) { index in
-                                let set = trainingSet.sets[index]
-                                HStack {
-                                    Text("第 \(startingIndex + index + 1) 組")
-                                        .font(.subheadline)
-                                    Spacer()
-                                    Text("\(set.reps) 次")
-                                    Text("\(displayWeight(set.weight)) \(preferredWeightUnitLabel)")
-                                    if set.time > 0 {
-                                        Text(formatTime(set.time))
-                                    }
-                                }
-                            }
-                            HStack(spacing: 6) {
-                                Text(trainingSet.mainMuscle)
-                                    .font(.caption)
-                                    .padding(4)
-                                    .background(colorForMuscle(trainingSet.mainMuscle).opacity(0.2))
-                                    .cornerRadius(6)
-                                if let subMuscle = trainingSet.subMuscle, !subMuscle.isEmpty {
-                                    Text(subMuscle)
-                                        .font(.caption)
-                                        .padding(4)
-                                        .background(colorForMuscle(subMuscle).opacity(0.2))
-                                        .cornerRadius(6)
-                                }
-                                if let variant = trainingSet.variant, !variant.isEmpty {
-                                    Text(variant)
-                                        .font(.caption)
-                                        .padding(4)
-                                        .background(Color(UIColor.secondarySystemBackground))
-                                        .cornerRadius(6)
-                                }
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                    .onDelete { indexSet in
-                        deleteTrainingSets(within: group.trainingSets, at: indexSet)
-                    }
-                }
-            }
-        }
-    }
-
-    private func equipmentHeader(_ equipment: Equipment) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            equipmentThumbnail(for: equipment)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(equipment.name)
-                    .font(.headline)
-                Text(equipment.location ?? "未設定")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-        }
-        .textCase(nil)
-        .padding(.vertical, 4)
-    }
-
-    private func formatDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "MM月dd日 EEEE"
-        formatter.locale = Locale(identifier: "zh_TW")
-        return formatter.string(from: date)
-    }
-
-    private func equipmentThumbnail(for equipment: Equipment) -> some View {
-        let image = loadImage(named: equipment.imageName)
-        return Group {
-            if let image = image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                Image(systemName: "dumbbell.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .padding(8)
-                    .foregroundColor(.secondary)
-            }
-        }
-        .frame(width: 44, height: 44)
-        .background(Color(UIColor.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-    }
-
-    private func loadImage(named imageName: String?) -> UIImage? {
-        guard let imageName = imageName else {
-            return nil
-        }
-        guard let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            return nil
-        }
-        let fileURL = documentsDirectory.appendingPathComponent(imageName)
-        return UIImage(contentsOfFile: fileURL.path)
-    }
-
-    private func formatWeight(_ weight: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.minimumFractionDigits = 0
-        formatter.maximumFractionDigits = 3
-        return formatter.string(from: NSNumber(value: weight)) ?? String(format: "%.3f", weight)
-    }
-
     private func displayWeight(_ weightInKg: Double) -> String {
-        let convertedWeight = dataManager.convertWeight(weightInKg, to: dataManager.preferredWeightUnit)
-        return formatWeight(convertedWeight)
-    }
-
-    private var preferredWeightUnitLabel: String {
-        switch dataManager.preferredWeightUnit {
-        case .kg:
-            return NSLocalizedString("公斤", comment: "")
-        case .lb:
-            return NSLocalizedString("磅", comment: "")
-        }
+        guard weightInKg > 0 else { return L("徒手") }
+        return WeightUnit.format(dataManager.preferredWeightUnit.fromKilograms(weightInKg))
     }
 
     private var weightColumnTitle: String {
-        switch dataManager.preferredWeightUnit {
-        case .kg:
-            return NSLocalizedString("重量 (kg)", comment: "")
-        case .lb:
-            return NSLocalizedString("重量 (lb)", comment: "")
-        }
+        L(dataManager.preferredWeightUnit == .kg ? "重量 (kg)" : "重量 (lb)")
     }
 
     private func formatTime(_ minutes: Int) -> String {
@@ -767,34 +601,6 @@ struct TrainingLogView: View {
             return Color(hex: subMuscle.color) ?? .gray
         }
         return .gray
-    }
-}
-
-struct DayDetailView<ListContent: View>: View {
-    let date: Date
-    let listContent: ListContent
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationView {
-            listContent
-                .navigationTitle(formatDate(date))
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarLeading) {
-                        Button("關閉") {
-                            dismiss()
-                        }
-                    }
-                }
-        }
-    }
-
-    private func formatDate(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "MM月dd日 EEEE"
-        formatter.locale = Locale(identifier: "zh_TW")
-        return formatter.string(from: date)
     }
 }
 
@@ -851,10 +657,10 @@ private struct FitnessWheelView: View {
     @State private var ringSpin = false
 
     private let options: [WheelOption] = [
-        WheelOption(title: "去運動！", subtitle: "今天是爆發日", color: Color.customAccent),
-        WheelOption(title: "輕量運動", subtitle: "維持節奏", color: Color(UIColor.systemOrange)),
-        WheelOption(title: "超級組訓練", subtitle: "挑戰極限", color: Color(UIColor.systemPink)),
-        WheelOption(title: "休息一天", subtitle: "恢復也是訓練", color: Color(UIColor.systemIndigo)),
+        WheelOption(title: L("去運動！"), subtitle: L("今天是爆發日"), color: Color.customAccent),
+        WheelOption(title: L("輕量運動"), subtitle: L("維持節奏"), color: Color(UIColor.systemOrange)),
+        WheelOption(title: L("超級組訓練"), subtitle: L("挑戰極限"), color: Color(UIColor.systemPink)),
+        WheelOption(title: L("休息一天"), subtitle: L("恢復也是訓練"), color: Color(UIColor.systemIndigo)),
     ]
 
     var body: some View {
@@ -883,7 +689,7 @@ private struct FitnessWheelView: View {
                     VStack(spacing: 6) {
                         Text("Fitness Wheel")
                             .font(.title2.bold())
-                        Text("今天運動抽籤")
+                        Text(L("今天運動抽籤"))
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
@@ -900,7 +706,7 @@ private struct FitnessWheelView: View {
                     }
 
                     Button(action: spin) {
-                        Text(isSpinning ? "旋轉中..." : "開始抽")
+                        Text(L(isSpinning ? "旋轉中..." : "開始抽"))
                             .font(.headline.bold())
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
@@ -1060,7 +866,7 @@ private struct FitnessWheelView: View {
                     Button(action: {
                         showResult = false
                     }) {
-                        Text("關閉")
+                        Text(L("關閉"))
                             .font(.headline.bold())
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
@@ -1096,7 +902,7 @@ struct CalendarSheetView: View {
 
             VStack(spacing: 0) {
                 HStack {
-                    Button("取消") {
+                    Button(L("取消")) {
                         isPresented = false
                     }
                     .foregroundColor(.customAccent)
@@ -1104,12 +910,12 @@ struct CalendarSheetView: View {
 
                     Spacer()
 
-                    Text("選擇日期")
+                    Text(L("選擇日期"))
                         .font(.system(size: 17, weight: .bold))
 
                     Spacer()
 
-                    Button("完成") {
+                    Button(L("完成")) {
                         isPresented = false
                     }
                     .foregroundColor(.customAccent)
