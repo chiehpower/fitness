@@ -140,6 +140,57 @@ final class FitnessTests: XCTestCase {
         XCTAssertFalse(imageExists("new.jpg"))
     }
 
+    func testPreviousSetPrefersSameExerciseAndIgnoresLaterDays() {
+        let manager = makeManager()
+        let item = equipment()
+        func log(_ weight: Double, variant: String?, day: Int) {
+            var set = trainingSet(item, weight: weight)
+            set.variant = variant
+            manager.addTrainingSet(set, on: date(12, day, hour: 10))
+        }
+        // 刻意不按日期順序加入。
+        log(70, variant: "上斜", day: 20)
+        log(60, variant: "平板", day: 10)
+        log(90, variant: "平板", day: 24)
+        func previous(_ variant: String?) -> Double? {
+            let identity = TrainingSetIdentity(mainMuscle: "上肢", subMuscle: nil, variant: variant)
+            return manager.previousSet(equipmentId: item.id, identity: identity, upTo: date(12, 22))?.info.weight
+        }
+        XCTAssertEqual(previous("平板"), 60)
+        XCTAssertEqual(previous("窄握"), 70, "沒有相同動作時用最近一組")
+        XCTAssertNil(manager.previousSet(
+            equipmentId: UUID(), identity: TrainingSetIdentity(mainMuscle: "", subMuscle: nil, variant: nil), upTo: Date()
+        ))
+    }
+
+    // MARK: - 輸入與月曆
+
+    func testWeightSteppingStaysInRange() {
+        XCTAssertEqual(WeightUnit.stepped(62.5, by: 2.5), 65)
+        XCTAssertEqual(WeightUnit.stepped(1, by: -2.5), 0)
+        XCTAssertEqual(WeightUnit.stepped(998, by: 5), 999)
+        XCTAssertEqual(WeightUnit.stepped(0.1, by: 0.2), 0.3)
+    }
+
+    func testNumberInput() {
+        func type(_ keys: String) -> String { keys.reduce("0") { NumberInput.appending(String($1), to: $0) } }
+        XCTAssertEqual(type("1025"), "102")
+        XCTAssertEqual(type("102.5"), "102.5")
+        XCTAssertEqual(type(".1234"), "0.123")
+        XCTAssertEqual(type("1..5"), "1.5")
+        XCTAssertEqual(type("12⌫⌫⌫"), "0")
+    }
+
+    func testMonthGridFillsWholeWeeks() {
+        let grid = MonthGrid.dates(for: date(12, 25), calendar: calendar)
+        XCTAssertEqual(grid.count, 35)
+        XCTAssertEqual(grid.first, date(11, 29))
+        XCTAssertEqual(MonthGrid.dates(for: date(8, 1), calendar: calendar).count, 42)
+        var mondayFirst = calendar
+        mondayFirst.firstWeekday = 2
+        XCTAssertEqual(MonthGrid.dates(for: date(12, 25), calendar: mondayFirst).first, date(11, 30))
+    }
+
     // MARK: - 備份
 
     func testBackupRestoresDataAndImages() throws {

@@ -121,7 +121,7 @@ struct AnalysisCalculator {
     private func trendLabel(current: Int, previous: Int) -> TrendLabel? {
         guard previous > 0 else { return nil }
         let change = Double(current - previous) / Double(previous)
-        return TrendLabel(text: String(format: "%.0f%%", abs(change) * 100), isPositive: change >= 0)
+        return TrendLabel(text: String(format: "%.0f%%", abs(change) * 100), isPositive: change >= 0, isUnchanged: current == previous)
     }
 
     private func insight(currentDays: Int, previousDays: Int) -> String {
@@ -153,24 +153,13 @@ struct AnalysisCalculator {
         guard total > 0 else { return [] }
         return counts
             .sorted { ($1.value, $0.key) < ($0.value, $1.key) }
-            .enumerated()
-            .map { index, item in
+            .map { item in
                 MuscleSegment(
                     name: BodyPart.label(item.key),
-                    percentage: Double(item.value) / Double(total) * 100,
-                    color: Self.palette[index % Self.palette.count]
+                    percentage: Double(item.value) / Double(total) * 100
                 )
             }
     }
-
-    private static let palette: [Color] = [
-        Color(red: 0.73, green: 0.59, blue: 0.57), Color(red: 0.61, green: 0.68, blue: 0.78),
-        Color(red: 0.77, green: 0.69, blue: 0.52), Color(red: 0.59, green: 0.71, blue: 0.64),
-        Color(red: 0.69, green: 0.62, blue: 0.78), Color(red: 0.80, green: 0.63, blue: 0.68),
-        Color(red: 0.55, green: 0.63, blue: 0.59), Color(red: 0.84, green: 0.74, blue: 0.60),
-        Color(red: 0.63, green: 0.58, blue: 0.54), Color(red: 0.67, green: 0.75, blue: 0.72),
-        Color(red: 0.75, green: 0.66, blue: 0.72), Color(red: 0.57, green: 0.60, blue: 0.72)
-    ]
 }
 
 @MainActor

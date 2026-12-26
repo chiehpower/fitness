@@ -108,6 +108,11 @@ struct TrainingLog: Identifiable, Codable, Equatable {
     var sets: [TrainingSet]
 }
 
+struct PreviousSet: Equatable {
+    let date: Date
+    let info: SetInfo
+}
+
 // 數據管理器
 class DataManager: ObservableObject {
     @Published var muscles: [Muscle] = []
@@ -242,6 +247,18 @@ class DataManager: ObservableObject {
 
     func trainingLog(on date: Date) -> TrainingLog? {
         trainingLogs.first { Calendar.current.isDate($0.date, inSameDayAs: date) }
+    }
+
+    /// 指定日期（含當天）以前，這台器材最近的一組；優先找相同動作的紀錄。
+    func previousSet(equipmentId: UUID, identity: TrainingSetIdentity, upTo date: Date) -> PreviousSet? {
+        let endOfDay = Calendar.current.dateInterval(of: .day, for: date)?.end ?? date
+        let candidates = trainingLogs
+            .filter { $0.date < endOfDay }
+            .sorted { $0.date < $1.date }
+            .flatMap { log in log.sets.filter { $0.equipment.id == equipmentId }.map { (date: log.date, set: $0) } }
+        guard let match = candidates.last(where: { TrainingSetIdentity($0.set) == identity }) ?? candidates.last,
+              let info = match.set.sets.last else { return nil }
+        return PreviousSet(date: match.date, info: info)
     }
 
     func addTrainingSet(_ trainingSet: TrainingSet, on date: Date) {

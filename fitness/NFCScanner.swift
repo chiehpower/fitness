@@ -139,29 +139,37 @@ struct NFCTagRow: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
+        HStack(spacing: 14) {
+            Image(systemName: "wave.3.right").font(.title2.weight(.semibold)).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "NFC Tag").font(.callout.bold())
                 Text(tagId ?? L("未綁定"))
                     .font(.footnote)
-                    .foregroundColor(tagId == nil ? .secondary : .primary)
+                    .foregroundStyle(Theme.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Spacer()
-                if tagId != nil {
-                    Button(L("清除"), role: .destructive) { tagId = nil }
-                        .font(.footnote)
-                }
+            }
+            Spacer(minLength: 0)
+            if tagId != nil {
+                Button(L("清除")) { tagId = nil }
+                    .font(.callout.bold())
+                    .foregroundStyle(Theme.danger)
+                    .frame(minWidth: 44, minHeight: 44)
             }
             Button(action: scan) {
-                Label(L("掃描 NFC Tag"), systemImage: "wave.3.right")
-                    .font(.subheadline.bold())
-                    .foregroundColor(.customAccent)
+                Text(L("掃描"))
+                    .font(.callout.bold())
+                    .foregroundStyle(Theme.background)
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 44)
+                    .background(Theme.text, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(L("掃描 NFC Tag")))
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.cardBackground)
-        .cornerRadius(16)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .alert(L("錯誤"), isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }

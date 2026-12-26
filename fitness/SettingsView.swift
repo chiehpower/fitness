@@ -16,110 +16,120 @@ struct SettingsView: View {
     private let availableLanguages = LocalizationSupport.availableLanguages
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section(header: Text(L("語言"))) {
-                    HStack {
-                        Text(L("顯示語言"))
-                        Spacer()
-                        Picker("", selection: $appState.languageCode) {
-                            ForEach(availableLanguages) { language in
-                                Text(language.displayName).tag(language.code)
-                            }
-                        }
-                        .pickerStyle(MenuPickerStyle())
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 32) {
+                Text(L("設定"))
+                    .font(.largeTitle.weight(.heavy))
+                    .accessibilityAddTraits(.isHeader)
+                section(L("顯示語言")) {
+                    SegmentedChoice(
+                        options: availableLanguages.map { ($0.code, $0.displayName) },
+                        selection: $appState.languageCode,
+                        height: 52
+                    )
                 }
-
-                Section(header: Text(L("重量單位偏好"))) {
-                    HStack {
-                        Text(L("顯示重量單位"))
-                        Spacer()
-                        Picker("", selection: $dataManager.preferredWeightUnit) {
-                            Text(WeightUnit.kg.label).tag(WeightUnit.kg)
-                            Text(WeightUnit.lb.label).tag(WeightUnit.lb)
-                        }
-                        .pickerStyle(MenuPickerStyle())
+                section(L("重量單位")) {
+                    SegmentedChoice(
+                        options: WeightUnit.allCases.map { ($0, $0.label) },
+                        selection: $dataManager.preferredWeightUnit,
+                        height: 52
+                    )
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(L("62.5 公斤會顯示為")).font(.footnote).foregroundStyle(Theme.secondaryText)
+                        Text("\(WeightUnit.format(dataManager.preferredWeightUnit.fromKilograms(62.5))) \(dataManager.preferredWeightUnit.suffix)")
+                            .font(.number(30))
                     }
+                    .accessibilityElement(children: .combine)
                 }
-
-                Section(header: Text(L("備份"))) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(L("匯出備份(JSON)"))
-                            Text(L("產生包含照片的 JSON 檔，可手動上傳到 Google Drive。"))
-                                .font(.footnote)
-                                .foregroundColor(.secondary)
-                        }
-                        Spacer()
-                        if isExporting {
-                            ProgressView()
-                        } else {
-                            Button(L("匯出"), action: exportBackup)
-                        }
-                    }
-
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(L("匯入備份(JSON)"))
-                            Text(L("會覆蓋目前所有資料。"))
-                                .font(.footnote)
-                                .foregroundColor(.secondary)
-                        }
-                        Spacer()
-                        Button(L("匯入")) {
+                section(L("備份")) {
+                    VStack(spacing: 0) {
+                        backupRow(L("匯出備份"), note: L("存成包含照片的 JSON 檔"), systemImage: "square.and.arrow.up", isBusy: isExporting, action: exportBackup)
+                        Theme.line.frame(height: 1).padding(.horizontal, 16)
+                        backupRow(L("匯入備份"), note: L("會覆蓋目前所有資料"), systemImage: "square.and.arrow.down") {
                             showingImporter = true
                         }
                     }
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 }
             }
-            .navigationTitle(L("設定"))
-            .fileExporter(
-                isPresented: $showingExporter,
-                document: backupDocument,
-                contentType: .json,
-                defaultFilename: backupFileName()
-            ) { result in
-                if case .failure = result {
-                    alertMessage = L("匯出失敗，請稍後再試")
-                    showAlert = true
-                }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 24)
+        }
+        .foregroundStyle(Theme.text)
+        .screenBackground()
+        .fileExporter(
+            isPresented: $showingExporter,
+            document: backupDocument,
+            contentType: .json,
+            defaultFilename: backupFileName()
+        ) { result in
+            if case .failure = result {
+                alertMessage = L("匯出失敗，請稍後再試")
+                showAlert = true
             }
-            .fileImporter(
-                isPresented: $showingImporter,
-                allowedContentTypes: [.json]
-            ) { result in
-                switch result {
-                case .success(let url):
-                    pendingImportURL = url
-                    showingImportConfirm = true
-                case .failure:
-                    alertMessage = L("匯入失敗，請稍後再試")
-                    showAlert = true
-                }
+        }
+        .fileImporter(
+            isPresented: $showingImporter,
+            allowedContentTypes: [.json]
+        ) { result in
+            switch result {
+            case .success(let url):
+                pendingImportURL = url
+                showingImportConfirm = true
+            case .failure:
+                alertMessage = L("匯入失敗，請稍後再試")
+                showAlert = true
             }
-            .alert(L("匯入備份"), isPresented: $showingImportConfirm) {
-                Button(L("取消"), role: .cancel) {
-                    pendingImportURL = nil
-                }
-                Button(L("確定匯入"), role: .destructive) {
-                    if let url = pendingImportURL {
-                        importBackup(from: url)
-                    }
-                    pendingImportURL = nil
-                }
-            } message: {
-                Text(L("匯入會覆蓋目前所有資料，確定要繼續嗎？"))
+        }
+        .alert(L("匯入備份"), isPresented: $showingImportConfirm) {
+            Button(L("取消"), role: .cancel) {
+                pendingImportURL = nil
             }
-            .alert(L("錯誤"), isPresented: $showAlert) {
-                Button(L("確定"), role: .cancel) {}
-            } message: {
-                Text(alertMessage)
+            Button(L("確定匯入"), role: .destructive) {
+                if let url = pendingImportURL {
+                    importBackup(from: url)
+                }
+                pendingImportURL = nil
             }
+        } message: {
+            Text(L("匯入會覆蓋目前所有資料，確定要繼續嗎？"))
+        }
+        .alert(L("錯誤"), isPresented: $showAlert) {
+            Button(L("確定"), role: .cancel) {}
+        } message: {
+            Text(alertMessage)
         }
         .onChange(of: dataManager.preferredWeightUnit) { _, _ in
             dataManager.savePreferredWeightUnit()
         }
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+
+    private func backupRow(_ title: String, note: String, systemImage: String, isBusy: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                Image(systemName: systemImage).font(.title3.weight(.semibold)).frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    Text(note).font(.footnote).foregroundStyle(Theme.secondaryText)
+                }
+                Spacer()
+                if isBusy { ProgressView() }
+            }
+            .multilineTextAlignment(.leading)
+            .padding(16)
+            .frame(minHeight: 84)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isBusy)
     }
 
     /// 照片可能很多，因此在背景編碼。

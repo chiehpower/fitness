@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		B06F75092F66AACF0011C812 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = B06F75072F66AACF0011C812 /* Localizable.strings */; };
 		B06F750C2F66AAD00011C812 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = B06F750A2F66AAD00011C812 /* Localizable.strings */; };
-		BB6FF95B2C5661D70078CE6D /* Color+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB6FF95A2C5661D70078CE6D /* Color+Extensions.swift */; };
 		BB9CCAD32C52877000EC3707 /* EquipmentListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9CCACD2C52877000EC3707 /* EquipmentListView.swift */; };
 		BB9CCADB2C52886E00EC3707 /* TrainingLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9CCADA2C52886E00EC3707 /* TrainingLogView.swift */; };
 		BB9CCADD2C5288A600EC3707 /* AddTrainingSetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9CCADC2C5288A600EC3707 /* AddTrainingSetView.swift */; };
@@ -22,7 +21,7 @@
 		BBD90CAE2C4EAFA1004FE536 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BBD90CAD2C4EAFA1004FE536 /* Assets.xcassets */; };
 		BBD90CB22C4EAFA1004FE536 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BBD90CB12C4EAFA1004FE536 /* Preview Assets.xcassets */; };
 		BBF1D4C52C55FF2100F129EB /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBF1D4C42C55FF2100F129EB /* SettingsView.swift */; };
-		BBF1D4CA2C564D5300F129EB /* EditEquipmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBF1D4C92C564D5300F129EB /* EditEquipmentView.swift */; };
+		BBF1D4CA2C564D5300F129EB /* EquipmentFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBF1D4C92C564D5300F129EB /* EquipmentFormView.swift */; };
 		FA0000000000000000000B00 /* DataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A00 /* DataStore.swift */; };
 		FA0000000000000000000B01 /* ImageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A01 /* ImageStore.swift */; };
 		FA0000000000000000000B02 /* WeightUnit.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A02 /* WeightUnit.swift */; };
@@ -30,6 +29,10 @@
 		FA0000000000000000000B04 /* AnalysisCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A04 /* AnalysisCalculator.swift */; };
 		FA0000000000000000000B05 /* EditSetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A05 /* EditSetView.swift */; };
 		FA0000000000000000000C01 /* FitnessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000C02 /* FitnessTests.swift */; };
+		FA0000000000000000000B06 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A06 /* Theme.swift */; };
+		FA0000000000000000000B07 /* CalendarSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A07 /* CalendarSheetView.swift */; };
+		FA0000000000000000000B08 /* FitnessWheelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A08 /* FitnessWheelView.swift */; };
+		FA0000000000000000000B09 /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA0000000000000000000A09 /* AnalysisView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -45,7 +48,6 @@
 /* Begin PBXFileReference section */
 		B06F75082F66AACF0011C812 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = Localizable.strings; sourceTree = "<group>"; };
 		B06F750B2F66AAD00011C812 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = Localizable.strings; sourceTree = "<group>"; };
-		BB6FF95A2C5661D70078CE6D /* Color+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Extensions.swift"; sourceTree = "<group>"; };
 		BB9CCACD2C52877000EC3707 /* EquipmentListView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EquipmentListView.swift; sourceTree = "<group>"; };
 		BB9CCAD82C52881E00EC3707 /* DataManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataManager.swift; sourceTree = "<group>"; };
 		BB9CCADA2C52886E00EC3707 /* TrainingLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingLogView.swift; sourceTree = "<group>"; };
@@ -61,7 +63,7 @@
 		BBD90CB12C4EAFA1004FE536 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		BBF1D4C42C55FF2100F129EB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		BBF1D4C82C56399A00F129EB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		BBF1D4C92C564D5300F129EB /* EditEquipmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditEquipmentView.swift; sourceTree = "<group>"; };
+		BBF1D4C92C564D5300F129EB /* EquipmentFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EquipmentFormView.swift; sourceTree = "<group>"; };
 		FA0000000000000000000A00 /* DataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStore.swift; sourceTree = "<group>"; };
 		FA0000000000000000000A01 /* ImageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageStore.swift; sourceTree = "<group>"; };
 		FA0000000000000000000A02 /* WeightUnit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightUnit.swift; sourceTree = "<group>"; };
@@ -70,6 +72,10 @@
 		FA0000000000000000000A05 /* EditSetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditSetView.swift; sourceTree = "<group>"; };
 		FA0000000000000000000C02 /* FitnessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessTests.swift; sourceTree = "<group>"; };
 		FA0000000000000000000C03 /* fitnessTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = fitnessTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA0000000000000000000A06 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		FA0000000000000000000A07 /* CalendarSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSheetView.swift; sourceTree = "<group>"; };
+		FA0000000000000000000A08 /* FitnessWheelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessWheelView.swift; sourceTree = "<group>"; };
+		FA0000000000000000000A09 /* AnalysisView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -130,12 +136,15 @@
 				FA0000000000000000000A03 /* Localization.swift */,
 				FA0000000000000000000A04 /* AnalysisCalculator.swift */,
 				FA0000000000000000000A05 /* EditSetView.swift */,
+				FA0000000000000000000A09 /* AnalysisView.swift */,
+				FA0000000000000000000A08 /* FitnessWheelView.swift */,
+				FA0000000000000000000A07 /* CalendarSheetView.swift */,
+				FA0000000000000000000A06 /* Theme.swift */,
 				BB9CCADC2C5288A600EC3707 /* AddTrainingSetView.swift */,
 				BB9CCADA2C52886E00EC3707 /* TrainingLogView.swift */,
-				BBF1D4C92C564D5300F129EB /* EditEquipmentView.swift */,
+				BBF1D4C92C564D5300F129EB /* EquipmentFormView.swift */,
 				BB9CCACD2C52877000EC3707 /* EquipmentListView.swift */,
 				BB9CCAD82C52881E00EC3707 /* DataManager.swift */,
-				BB6FF95A2C5661D70078CE6D /* Color+Extensions.swift */,
 				BBD90CA92C4EAF9F004FE536 /* fitnessApp.swift */,
 				BBD90CAB2C4EAF9F004FE536 /* ContentView.swift */,
 				BBF1D4C42C55FF2100F129EB /* SettingsView.swift */,
@@ -265,16 +274,19 @@
 				FA0000000000000000000B03 /* Localization.swift in Sources */,
 				FA0000000000000000000B04 /* AnalysisCalculator.swift in Sources */,
 				FA0000000000000000000B05 /* EditSetView.swift in Sources */,
+				FA0000000000000000000B09 /* AnalysisView.swift in Sources */,
+				FA0000000000000000000B08 /* FitnessWheelView.swift in Sources */,
+				FA0000000000000000000B07 /* CalendarSheetView.swift in Sources */,
+				FA0000000000000000000B06 /* Theme.swift in Sources */,
 				BB9CCADD2C5288A600EC3707 /* AddTrainingSetView.swift in Sources */,
 				BB9CCADF2C5288FD00EC3707 /* EnlargedImageView.swift in Sources */,
 				BB9CCAE32C52895400EC3707 /* ImagePicker.swift in Sources */,
 				BB9CCAD32C52877000EC3707 /* EquipmentListView.swift in Sources */,
 				BB9CCAE12C52892200EC3707 /* NFCScanner.swift in Sources */,
 				BBD90CAC2C4EAF9F004FE536 /* ContentView.swift in Sources */,
-				BBF1D4CA2C564D5300F129EB /* EditEquipmentView.swift in Sources */,
+				BBF1D4CA2C564D5300F129EB /* EquipmentFormView.swift in Sources */,
 				BB9CCAE82C52913F00EC3707 /* DataManager.swift in Sources */,
 				BBF1D4C52C55FF2100F129EB /* SettingsView.swift in Sources */,
-				BB6FF95B2C5661D70078CE6D /* Color+Extensions.swift in Sources */,
 				BBD90CAA2C4EAF9F004FE536 /* fitnessApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

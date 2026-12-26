@@ -17,12 +17,16 @@ struct EnlargedImageView: View {
                     .padding()
             } else {
                 Text(L("無法載入圖片"))
-                    .foregroundColor(.red)
+                    .foregroundStyle(Theme.danger)
             }
 
-            Button(L("關閉")) { dismiss() }
-                .padding()
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .topLeading) {
+            IconButton(systemImage: "xmark", label: L("關閉")) { dismiss() }
+                .padding(16)
+        }
+        .presentationBackground(Theme.background)
         .task(id: imageName) {
             let name = imageName
             image = await Task.detached(priority: .userInitiated) {

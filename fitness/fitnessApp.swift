@@ -55,7 +55,7 @@ struct fitnessApp: App {
             ContentView()
                 .environmentObject(appState)
                 .environment(\.locale, Locale(identifier: appState.languageCode))
-                .accentColor(.customAccent)
+                .tint(Theme.accent)
                 .onOpenURL { url in
                     appState.handleDeepLink(url)
                 }

@@ -108,10 +108,10 @@ struct StoredImageView: View {
                 Image(systemName: "photo")
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: 64, maxHeight: 64)
+                    .frame(maxWidth: 36, maxHeight: 36)
                     .padding(12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .task(id: imageName) {

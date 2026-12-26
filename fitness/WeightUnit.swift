@@ -21,6 +21,15 @@ enum WeightUnit: String, Codable, CaseIterable {
         return abs(pounds - rounded) <= abs(pounds) * 1e-6 ? rounded : pounds
     }
 
+    static func rounded(_ value: Double) -> Double {
+        (value * 1000).rounded() / 1000
+    }
+
+    /// 加減後限制在 0 到 999 之間。
+    static func stepped(_ value: Double, by delta: Double) -> Double {
+        min(999, max(0, rounded(value + delta)))
+    }
+
     /// 最多三位小數，固定使用「.」，可直接用 Double() 解析。
     static func format(_ value: Double) -> String {
         let formatter = NumberFormatter()
